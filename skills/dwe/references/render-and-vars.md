@@ -1,6 +1,6 @@
 # Render packs, generated secrets, vars & `.env`
 
-Load when a config file is not being generated, an app secret must survive a re-render, you need to know where free-form values go, or something has to land in `.env`. You edit the source (template / var / export rule); the user runs every render/deploy. Never hand-edit a generated artifact.
+Load when a config file is not being generated, an app secret must survive a re-render, you need to know where free-form values go, or something has to land in `.env`. Edit the source (template / var / export rule); renders and deploys follow `SKILL.md` § Permission boundary. Never hand-edit a generated artifact.
 
 ## 1. Five pack kinds, two substrates
 
@@ -46,9 +46,9 @@ dwe vars inspect <var> --output json     # per-layer values + every static usage
 
 The `vars.` prefix is optional on every `dwe vars` path. Schema: `dwe docs show config/vars --lang en`.
 
-## 4. `vars set` is a handoff — and the layer is a decision
+## 4. `vars set` and the layer decision
 
-`dwe vars set <path> <value>` writes `workspace/local.yml` (this developer only). Ask: **is this value true for everyone who clones the repo?** Yes → edit `defaults.yml` yourself. No → hand off `vars set`. A machine-local value in `defaults.yml` passes validation and breaks every clean clone (teammates, CI, `dwe test run`) — e.g. a `vars.source.<svc>.branch` that exists only locally; `source_clone` is branch-blind and never re-points an existing checkout, so the local checkout and the clone coordinates are deliberately independent.
+`dwe vars set <path> <value>` writes `workspace/local.yml` (this developer only). Ask: **is this value true for everyone who clones the repo?** Yes → edit `defaults.yml` yourself. No → use `vars set` only when authorized under the permission boundary; otherwise hand it over. A machine-local value in `defaults.yml` passes validation and breaks every clean clone (teammates, CI, `dwe test run`) — e.g. a `vars.source.<svc>.branch` that exists only locally; `source_clone` is branch-blind and never re-points an existing checkout, so the local checkout and the clone coordinates are deliberately independent.
 
 Coercion: bare `42` → int, `true` → bool, `1.5` → float; quote to force a string (`'"42"'`); `yes` / `no` / `on` / `off` stay strings; `""` → null; maps and sequences are rejected (a var is a leaf).
 
@@ -70,11 +70,11 @@ Fields: `name`, `from` (dot-path into the merged config), `format` (`bool|int|st
 
 A host port exported `from: services.<name>.ports.<x>` or `from: vars.<path>` is what `dwe test` remaps per scenario copy — route every compose host port through one of the two (`integration-tests.md` § 5).
 
-**Read vs write.** Bare `dwe render env` prints to stdout and touches nothing — always scoped (`| grep -E '^<NAME>='`), since the full body is the exported secret set; host-only; ignores `-o json`. `--out <path>` is the write: it resolves against the **caller's cwd**, so always hand it over with the project-root path. A rewritten `.env` reaches containers only on the next up/recreate; verify against the file, not `printenv` in a running container. Schema: `dwe docs show render/env --lang en`.
+**Read vs write.** Bare `dwe render env` prints to stdout and touches nothing — always scoped (`| grep -E '^<NAME>='`), since the full body is the exported secret set; host-only; ignores `-o json`. `--out <path>` is the write: it resolves against the **caller's cwd**, so use the project-root path and the permission boundary. A rewritten `.env` reaches containers only on the next up/recreate; verify against the file, not `printenv` in a running container. Schema: `dwe docs show render/env --lang en`.
 
-## 6. Render handoff
+## 6. Render apply
 
-Service renders can run inside `dwe deploy run` when wired into the pipeline; workspace renders are explicit. To iterate on one pack, hand over the scoped render (all mutating): `dwe render config [<svc>]`, `dwe render ide|ai|git [<svc>]`, `dwe render workspace [<pack>…]`, `dwe render env --out <project-root>/.env`. `dwe render config --harvest` does not render — it stores declared `generated:` values write-if-absent (host-only).
+Service renders can run inside `dwe deploy run` when wired into the pipeline; workspace renders are explicit. To iterate on one pack, select the scoped render (all mutating): `dwe render config [<svc>]`, `dwe render ide|ai|git [<svc>]`, `dwe render workspace [<pack>…]`, `dwe render env --out <project-root>/.env`. Execute only when authorized under the permission boundary; otherwise hand it over. `dwe render config --harvest` does not render — it stores declared `generated:` values write-if-absent (host-only).
 
 `.env` re-renders for free inside `dwe deploy run` (implicit first step), `dwe run` / `restart`, `dwe services enable|disable`, and `dwe docker up|run|exec|restart|build` — so a **`vars`** edit followed by any of those needs no separate render. An **`exports.env`-only** edit is the exception: that block is in no config hash, so `dwe deploy run` journal-skips the render step (the built-in pipeline's always-run `up` then re-ups against the stale file). Apply it with `dwe run` or `dwe deploy run --force`.
 

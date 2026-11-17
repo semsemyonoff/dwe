@@ -18,7 +18,11 @@ generated from commit subjects and stay on the
 
 ## [Unreleased]
 
-Nothing yet.
+### Changed
+
+- The DWE agent skill permits concretely requested mutations in the explicitly
+  specified environment without redundant confirmation, while retaining its
+  destructive-operation, secret-handling and isolated-test safeguards.
 
 ## [0.7.2] - 2026-10-29
 

@@ -2,13 +2,13 @@
 
 Load when the task is "customize deploy/run/stop", "add a setup question", "add a preflight check", a post-up hook, or the info dashboard / branding. Covers per-service & project `deploy.yml`, `lifecycle.yml`, `setup.yml`, `validate.yml`, `info.yml` / `styles.yml`, `docker.yml`.
 
-Edit the yml, show the diff, hand the user the apply command (see § 8). `dwe deploy plan` / `dwe reset plan` / `dwe validate` / `dwe info` are reads.
+Edit the yml and select an apply command under the permission boundary in `SKILL.md` (see § 8). `dwe deploy plan` / `dwe reset plan` / `dwe validate` / `dwe info` are reads.
 
 ## 1. Full replacement (load-bearing)
 
 `workspace/deploy.yml`, `workspace/lifecycle.yml` and `workspace/reset.yml` are optional; absent = built-in default. A present, active file **replaces the whole pipeline section — it does not merge**; a half-edited override silently drops every phase you did not copy. `dwe init` ships them as inert, fully-commented mirrors, and `dwe validate` reports that state as `ⓘ` (absent / inert / declares no phases), not OK.
 
-To customize: `dwe deploy eject --out workspace/deploy.yml --force` (`dwe reset eject` for reset) writes the built-in default as an editable document (mutating — hand it over); keep every phase you still want; preview with `dwe deploy plan --output json`.
+To customize: `dwe deploy eject --out workspace/deploy.yml --force` (`dwe reset eject` for reset) writes the built-in default as an editable document (a mutation subject to the permission boundary); keep every phase you still want; preview with `dwe deploy plan --output json`.
 
 ```shell
 dwe docs show concepts/pipelines --lang en
@@ -122,9 +122,9 @@ Run: `dwe validate checks --output json`, `dwe validate --stage post-setup --out
 
 Pins `project_name` (resolved lowercased; default `${project.prefix}-${project.name}`), declares shared cache volumes (`resources.volumes.<name>: {name, shared: true, ensure_before: [up, deploy]}`), per-subcommand compose `args:`, and `build.prepull_bases`. The compose base file is not here — it is the root config's `compose.base`. Per-dev override in gitignored `docker.local.yml`; per-key, not full-replacement. Schema: `dwe docs show config/docker --lang en`.
 
-## 8. Handoff
+## 8. Apply selection
 
-| Edited | Apply (user runs) |
+| Edited | Apply |
 | --- | --- |
 | per-service `deploy.yml` / `workspace/deploy.yml` | `dwe deploy run` |
 | `lifecycle.yml`, `docker.yml`, a compose overlay | `dwe run` (`dwe deploy run` if mixed) |
@@ -133,7 +133,7 @@ Pins `project_name` (resolved lowercased; default `${project.prefix}-${project.n
 | `info.yml` / `styles.yml` | display-only → `dwe validate`, `dwe info` |
 | `reset.yml` | destructive → `snapshots-reset-troubleshoot.md` |
 
-After editing yml, hand the user the command matching what changed; never run it yourself:
+After editing yml, select the command matching what changed; execute only when authorized under `SKILL.md` § Permission boundary, otherwise hand it to the user:
 
 - `service.yml`, a service's `deploy.yml`, `configs`, `dirs`, service `render`, an added service, or `workspace/deploy.yml` → `dwe deploy run`.
 - `workspace/lifecycle.yml` or the compose base/overlays → `dwe run`.
@@ -144,7 +144,7 @@ After editing yml, hand the user the command matching what changed; never run it
 - A `workspace/tests/<scenario>.yml` → `dwe validate tests`, then `dwe test run <scenario>` subject to the gate in `integration-tests.md`.
 - Mixed / unsure → `dwe deploy run`, which ends in `docker up --wait` and covers a restart.
 
-`dwe deploy run --service <name>` requires that service's own `deploy.yml` and skips the final stack up: only re-run one provisioned service this way, never a new one. `--force` is not a clean install: it ignores prior state but `when:` still applies. A true clean install is `dwe reset run && dwe deploy run`; reset is destructive and a human handoff (see `snapshots-reset-troubleshoot.md`).
+`dwe deploy run --service <name>` requires that service's own `deploy.yml` and skips the final stack up: only re-run one provisioned service this way, never a new one. `--force` is not a clean install: it ignores prior state but `when:` still applies. A true clean install is `dwe reset run && dwe deploy run`; reset is destructive and needs the specific authorization and precautions in `snapshots-reset-troubleshoot.md`.
 
 ## 9. Authoring traps and project anatomy
 

@@ -1,6 +1,6 @@
 # Authoring DWE commands and daemons
 
-Load when the task is "add a command", "wrap a framework CLI" (`artisan` / `bin/magento` / `npm`), "run X in the container", or "background worker / daemon". You edit the yml; running a command that mutates is a handoff (`SKILL.md` § Permission boundary).
+Load when the task is "add a command", "wrap a framework CLI" (`artisan` / `bin/magento` / `npm`), "run X in the container", or "background worker / daemon". Mutating commands follow `SKILL.md` § Permission boundary.
 
 Commands live in `workspace/commands/**.yml`. Schema: `dwe docs show config/commands/index --lang en` (sub-pages `types`, `directives`, `templating`, `validation`); pattern guide: `dwe docs show guides/author-project-commands --lang en`.
 
@@ -134,13 +134,13 @@ Directives (`dwe docs show config/commands/directives --lang en`):
 
 Running a command from **inside** a service container is opt-in, default-deny: add `bridge: { enabled: true, services: [<service keys>] }` on the command or group header, and set `bridge.enabled: true` in the service's `service.yml`. Keep interactive, secret-minting and daemon commands host-only. Concept: `dwe docs show concepts/bridge --lang en`.
 
-## 7. Verify and hand off
+## 7. Verify and apply
 
 ```shell
 dwe cmd -i <id> --output json
 dwe validate commands --output json   # also: a service: naming no compose service, a hide: that does not evaluate
 ```
 
-A command referenced from a pipeline step (`type: command`) applies when the user runs that pipeline (`dwe deploy run` / `dwe run`); a standalone command is run by the user via `dwe cmd <id>` — or by you when the task it carries only reads or verifies (`SKILL.md` § Permission boundary).
+A command referenced from a pipeline step (`type: command`) applies when that pipeline runs (`dwe deploy run` / `dwe run`); a standalone command runs via `dwe cmd <id>`. Apply the same permission boundary to either path.
 
 Cross-links: pipeline wiring → `pipelines-and-orchestration.md`; `${vars.*}` / `default_from` → `render-and-vars.md`; calling a `private` command from a test scenario → `integration-tests.md`.

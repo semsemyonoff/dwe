@@ -1,6 +1,6 @@
 # Populate a DWE project from git repo URL(s)
 
-Load when the user supplies git repo URL(s), asks to "set up / scaffold / populate" a DWE project, or you detect a freshly-`init`'d repo. End-to-end: empty repo → working stack that clones the user's source and brings it up. You edit YAML; the user runs every mutating command.
+Load when the user supplies git repo URL(s), asks to "set up / scaffold / populate" a DWE project, or you detect a freshly-`init`'d repo. End-to-end: empty repo → working stack that clones the user's source and brings it up. Mutations follow `SKILL.md` § Permission boundary.
 
 ## Step 0 — Orient
 
@@ -23,9 +23,9 @@ Read a root `AGENTS.md` if present.
 7. **Secrets to persist?** Anything the framework mints that must survive a re-render.
 8. **Hostnames / ports?** Preferred `*.localhost` host, fixed ports.
 
-## Step 2 — Scaffold (handoff: `dwe init`)
+## Step 2 — Scaffold (`dwe init`)
 
-If no `workspace.yml` yet, hand over (safe to re-run: gap-fills; `--force` overwrites):
+If no `workspace.yml` yet, run only if authorized under the permission boundary; otherwise hand over (safe to re-run: gap-fills; `--force` overwrites):
 
 ```shell
 dwe init --name <project> --prefix <prefix> --service <first-service> --default
@@ -65,7 +65,7 @@ One file per framework namespace, each entry a `service_exec` wrapping the binar
 
 ## Step 6 — Render packs, generated secrets, vars, exports
 
-Only if the app needs a rendered runtime config or a minted secret that must survive re-render: wire a `config` pack (`workspace/templates/config/<name>/manifest.yml` → `{from: env.tmpl, to: src/.env}`), reference `${vars.x}` / `${generated.x}`, declare `generated:` + the harvest steps. A secret the app does not mint is a `dwe vars set <path> --generate hex` handoff. Every free-form value goes under `vars:`; surface values in `.env` with `exports.env` rules. Full detail: `render-and-vars.md`.
+Only if the app needs a rendered runtime config or a minted secret that must survive re-render: wire a `config` pack (`workspace/templates/config/<name>/manifest.yml` → `{from: env.tmpl, to: src/.env}`), reference `${vars.x}` / `${generated.x}`, declare `generated:` + the harvest steps. For a secret the app does not mint, see `render-and-vars.md` § 4. Every free-form value goes under `vars:`; surface values in `.env` with `exports.env` rules.
 
 ## Step 7 — Validate (read)
 
@@ -76,10 +76,12 @@ dwe validate tests --output json     # smoke.yml is active; add an http_check on
 
 Fix, re-validate. `validate` executes nothing.
 
-## Step 8 — Hand off the deploy
+## Step 8 — Apply the deploy
 
 ```shell
 dwe deploy run
 ```
+
+Run only if authorized under `SKILL.md` § Permission boundary; otherwise hand over the command.
 
 It inlines every enabled service's `deploy.yml` in dependency order and ends with `docker up --wait`. Not `--service <name>` for a new service, not `--force` as a clean install (`pipelines-and-orchestration.md` § 8). The hub `AGENTS.md` appears only after the first clone creates the hub and a `render ai` step runs — expected, not an error.

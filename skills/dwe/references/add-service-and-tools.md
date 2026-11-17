@@ -1,8 +1,8 @@
 # Add a service or tool
 
-Load when the user wants to add an app / database / cache / search / proxy / tool, extend a base service into a variant, or add an optional toggle. You edit YAML; the user runs every mutating command.
+Load when the user wants to add an app / database / cache / search / proxy / tool, extend a base service into a variant, or add an optional toggle. Mutations follow `SKILL.md` § Permission boundary.
 
-Order: pick the type → folder (= key) → container → toggle → extras → validate → handoff.
+Order: pick the type → folder (= key) → container → toggle → extras → validate → select apply.
 
 ## 1. Pick the type
 
@@ -67,12 +67,14 @@ An overlay may also patch **neighbouring** services — a tool's overlay adding 
 - **Variant** via `extends: <parent>` (a `main-debug` reusing the parent's image / source / render, adding an overlay and a `cli.env` tweak). Deepest-extends-wins on render collisions; a child sharing the parent's hub is a render alias. `dwe docs show config/services/extends --lang en`.
 - **Toggle hooks**: `on_enable:` / `on_disable:` with `requires: none|restart|deploy|deploy-or-restart` (the deploy forms are `on_enable`-only) and `before:` / `after:` command IDs. `dwe docs show config/services/examples --lang en`.
 
-## 5. Validate (read) and hand off
+## 5. Validate (read) and select apply
 
 ```shell
 dwe validate config --output json   # service.yml schema, missing compose files, compose healthcheck: blocks of enabled services without start_period (info)
 dwe validate --output json
 ```
+
+Execute the selected mutation only when authorized under `SKILL.md` § Permission boundary; otherwise hand it to the user.
 
 - Added or changed a service (`service.yml`, source, render, deploy steps) → `dwe deploy run` (not `--service <name>` for a new service — `SKILL.md` § Picking the apply command).
 - Only the compose base / overlays → `dwe run`.

@@ -12,7 +12,7 @@ Load when the task is "verify a clean deploy still works", "add an integration t
 | `dwe validate tests` | read, no Docker — run while authoring |
 | `dwe test clean --dry-run` | read (read-only `docker ps` probe, brief flocks) |
 | `dwe test run [scenario...] [--keep] [--parallel N] [--timeout 15m]` | **mutating + slow** — conditional on the gate |
-| `dwe test clean [scenario...]` | **mutating** — hand over; manifest-driven teardown of kept / crashed runs |
+| `dwe test clean [scenario...]` | **mutating** — subject to `SKILL.md` § Permission boundary; manifest-driven teardown of kept / crashed runs |
 
 Isolation is real but not total: `shared: true` volumes are reused verbatim, named / `external:` compose resources bypass project scoping, and host side effects of host-executing steps are not sandboxed. Those leaks are exactly the profile's three hard stops (`shared_volumes`, `isolation_findings`, `host_steps`).
 
@@ -97,6 +97,6 @@ A failed run collects a report into `.dwe/tests/reports/<scenario>/` **before** 
 - `dwe test run --keep <scenario>` skips teardown and leaves the copy (blocks a re-run until cleaned). Suggest `--keep` on the **first** run of a new scenario — a second full deploy just to obtain a copy is expensive. `--keep` does not change the gate.
 - `dwe test run -v` / `--debug` propagates into the copy's `dwe validate` + `dwe deploy run` — reach for it before `--keep` when the question is *why did the deploy do X*.
 - **The copy is itself a valid dwe project**: any project-level command run with cwd inside `.dwe/tests/runs/<scenario>/` resolves the copy as root and returns silent empty results (`dwe test clean` sweeps nothing). `cd` back to the real root first.
-- Clean up kept / crashed runs: `dwe test clean` (`--dry-run` first; the sweep is a handoff; compose projects without a manifest are only reported).
+- Clean up kept / crashed runs: `dwe test clean` (`--dry-run` first; the sweep is subject to the permission boundary; compose projects without a manifest are only reported).
 
 Exit codes: `0` passed, `1` a scenario failed, `2` could not be prepared (bad name, held lock, kept prior run).
